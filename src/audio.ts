@@ -1,4 +1,11 @@
+import { SILENT_MP3 } from './silent-audio'
 import type { MemeDef } from './types'
+
+/** Safari에만 있는 AudioSession API (표준화 진행 중) */
+interface AudioSessionLike extends EventTarget {
+  type: string
+  state?: string
+}
 
 /** 밈 오디오(WebAudio 버퍼) + 신스 효과음.
  *  버퍼 키: `${memeId}:short`(짧은 클립), `${memeId}:full`(전체 클립, 선택) */
@@ -6,9 +13,35 @@ export class AudioEngine {
   private ctx: AudioContext
   private buffers = new Map<string, AudioBuffer>()
   private current: AudioBufferSourceNode | null = null
+  /** iOS 무음 스위치를 넘기려고 계속 틀어 두는 무음 오디오 */
+  private silent: HTMLAudioElement | null = null
 
   constructor() {
     this.ctx = new AudioContext()
+    this.watchInterruptions()
+  }
+
+  private get audioSession(): AudioSessionLike | undefined {
+    return (navigator as Navigator & { audioSession?: AudioSessionLike }).audioSession
+  }
+
+  /** 전화·알림·앱 전환 뒤에 오디오가 멈춘 채로 남지 않도록 되살립니다.
+   *  iOS는 화면을 벗어나면 AudioContext 를 interrupted/suspended 로 내리고
+   *  돌아와도 자동으로 켜주지 않습니다. */
+  private watchInterruptions(): void {
+    const revive = (): void => {
+      if (this.ctx.state !== 'running') void this.ctx.resume()
+      // 무음 오디오도 같이 멈췄을 수 있어 다시 틀어줍니다
+      if (this.silent?.paused) void this.silent.play().catch(() => {})
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) revive()
+    })
+    window.addEventListener('pageshow', revive)
+    window.addEventListener('focus', revive)
+    // 화면을 만질 때마다 한 번 더 확인 (전화를 받고 돌아온 경우 등)
+    document.addEventListener('pointerdown', revive, { passive: true })
+    this.audioSession?.addEventListener('statechange', revive)
   }
 
   /** 모든 밈 클립을 미리 디코딩 (suspended 상태에서도 가능) */
@@ -37,9 +70,33 @@ export class AudioEngine {
     return this.current !== null
   }
 
-  /** iOS/안드로이드 자동재생 제한 해제 — 반드시 사용자 탭 안에서 호출 */
+  /** 자동재생 제한 해제 + 무음 스위치 대응. 반드시 사용자 탭 안에서 호출해야 합니다.
+   *
+   *  아이폰 왼쪽 무음 스위치를 내리면 Web Audio 소리가 안 납니다(HTML 오디오는 납니다).
+   *  그래서 이 게임을 "미디어 재생"이라고 선언해 스위치를 무시하게 만듭니다.
+   *  - Safari: AudioSession API 로 선언 (정식 방법)
+   *  - 그 외/예전 iOS: 무음 오디오를 계속 틀어 두면 미디어 채널로 넘어갑니다 */
   unlock(): void {
     void this.ctx.resume()
+
+    const session = this.audioSession
+    if (session) {
+      try {
+        session.type = 'playback'
+        return
+      } catch {
+        /* 값을 못 넣으면 아래 무음 오디오로 넘어갑니다 */
+      }
+    }
+
+    if (!this.silent) {
+      this.silent = new Audio(SILENT_MP3)
+      this.silent.loop = true
+      this.silent.setAttribute('playsinline', '')
+    }
+    void this.silent.play().catch(() => {
+      /* 막히면 무음 스위치 상태에서만 소리가 안 날 뿐, 게임은 그대로 동작합니다 */
+    })
   }
 
   /** 클립 재생. onEnded는 끝까지 재생됐을 때만 호출 (stop으로 끊으면 호출 안 됨) */

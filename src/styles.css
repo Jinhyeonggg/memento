@@ -368,6 +368,15 @@ body {
     #ffb53e 11deg 22deg
   );
   cursor: pointer;
+}
+/* 카드 넘김이 보이도록 0.5초는 투명하게 둡니다.
+   display:none 으로 숨기면 iOS에서 그 안의 영상이 재생을 거부할 수 있어
+   화면에는 없지만 "표시된" 상태로 둡니다. */
+.celebration.pending {
+  opacity: 0;
+  pointer-events: none;
+}
+.celebration:not(.pending) {
   animation: burst-in 0.25s ease;
 }
 @keyframes burst-in {
@@ -388,6 +397,8 @@ body {
     -2px 2px 0 var(--ink),
     2px 2px 0 var(--ink),
     0 5px 0 var(--ink);
+}
+.celebration:not(.pending) .celebration-caption {
   animation: pop-word 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 @keyframes pop-word {

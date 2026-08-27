@@ -243,6 +243,7 @@ async function boot(): Promise<void> {
         video.onerror = null
       }
       celebration.hidden = true
+      celebration.classList.remove('pending')
       celebration.onclick = null
       celeMedia.innerHTML = ''
       for (const i of pair) {
@@ -260,6 +261,10 @@ async function boot(): Promise<void> {
       const wait = Math.max(0, showAt + config.celebrationMinMs - performance.now())
       window.setTimeout(close, wait)
     }
+
+    // 영상은 화면에 붙어 있어야 재생이 허용되므로 먼저 띄우고 투명하게 둡니다
+    celebration.hidden = false
+    celebration.classList.add('pending')
 
     if (meme.video && isVideoFile(meme.video)) {
       video = videoCache.get(memeId) ?? null
@@ -286,7 +291,7 @@ async function boot(): Promise<void> {
 
     window.setTimeout(() => {
       if (closed) return
-      celebration.hidden = false
+      celebration.classList.remove('pending') // 여기서 실제로 보이기 시작
       celebration.onclick = close // 탭해서 스킵
     }, 500)
     // 미디어가 끝나지 않아도 연출이 영원히 안 닫히는 일이 없도록 백스톱
