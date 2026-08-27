@@ -1,0 +1,186 @@
+# 밈짝 — 한국인만 풀 수 있는 카드찾기
+
+짤 카드와 소리 카드의 짝을 맞추는 모바일 웹 메멘토 게임. 4×4 (한 판에 밈 8개), 시간 기록제.
+
+## 실행
+
+```bash
+npm install
+npm run dev        # 게임    → http://localhost:5173
+npm run studio     # 밈 제작 → http://localhost:5175
+npm run build      # dist/ 에 정적 빌드 (배포용)
+```
+
+게임을 `?debug`로 열면 카드에 `data-meme` 속성이 붙어 테스트하기 편합니다.
+
+## 밈 만들기 — 밈 스튜디오
+
+`npm run studio` 로 여는 작업 도구입니다. 유튜브 링크 하나로 게임에 필요한 파일 4개를 다 뽑습니다.
+
+1. **넉넉하게 받기** — 링크와 시작 시간을 넣고 `영상 받기`. 자를 지점 앞뒤로 몇 초 여유를 두세요.
+   **끝을 비우면 영상 끝까지** 받습니다 (초 단위 반올림 없이 정확히 끝까지).
+   링크를 붙여넣으면 제목과 길이를 미리 확인해주고, 영상 길이를 벗어난 구간은 받기 전에 막아줍니다.
+   내부적으로 `ytvid` (yt-dlp)를 씁니다. 받은 작업본은 `.studio/` 에 남아서, 구간을 다시 손봐도 재다운로드가 없습니다.
+   같은 밈으로 다시 받으면 이전 다운로드를 멈추고 새로 시작하니, 받는 도중에 새로고침해도 파일이 꼬이지 않습니다.
+2. **소리 들으면서 구간 정하기** — 파형 위의 시작 바·끝 바를 끕니다.
+   - `반복재생`을 켜 둔 채로 바를 끌면 **소리가 실시간으로 바뀝니다**.
+   - 바를 끌 때마다 그 지점 소리를 짧게 들려줍니다 (`바 움직일 때 소리`).
+   - **본편** 탭 = 매칭 후 (영상 + 전체오디오), **미리듣기** 탭 = 매칭 전 (짧은오디오).
+   - 파형 빈 곳을 클릭하면 영상이 그 위치로 가고, `이 장면을 짤로` 로 카드에 쓸 이미지를 잡습니다.
+   - 단축키: <kbd>Space</kbd> 반복재생 · <kbd>←</kbd><kbd>→</kbd> 선택한 바 0.02초 (Shift = 0.005초) · <kbd>Tab</kbd> 구간 전환
+3. **영상 크기 자르기** — 영상 위 `전체 / 자유 / 1:1 / 3:4 / 9:16` 중에 고르면 크롭 상자가 뜹니다.
+   상자를 끌어 옮기고 모서리로 크기를 조절하세요 (비율 프리셋을 고르면 그 비율이 고정됩니다).
+   자른 영역이 **영상과 짤에 똑같이** 적용돼서 카드와 연출 화면이 어긋나지 않습니다.
+   게임 연출 칸은 정사각, 카드는 3:4라 유튜브 16:9를 그대로 쓰면 양옆이 많이 잘립니다 — **1:1 추천**.
+4. **저장** — 이름/대사를 넣고 `잘라서 저장`. 아래 4개가 만들어지고 `memes.json`에 등록됩니다.
+
+| 파일 | 쓰임 |
+|---|---|
+| `{id}.jpg` | 매칭 전 카드에 보이는 짤 |
+| `{id}.short.mp3` | 매칭 전 소리 카드를 뒤집으면 재생 |
+| `{id}.full.mp3` | 매칭 후 전체 오디오 (영상 안 쓸 때) |
+| `{id}.mp4` | 매칭 연출 영상 (자른 크기 기준 최대 720px, h264, 소리 포함) |
+
+`매칭 연출에 영상 사용`을 끄면 mp4를 만들지 않고 짤 + 전체오디오로 연출합니다.
+
+구간과 크롭은 `.studio/{id}.json`에 남아서, 목록에서 그 밈을 다시 누르면 바·크롭 상자가 그대로 복원됩니다.
+
+밈을 8개보다 많이 등록해도 됩니다 — 한 판에 `config.json`의 `pairs`(기본 8)개가 무작위로 나옵니다.
+
+## 손으로 밈 편집하기
+
+**`public/content/memes.json`** — 스튜디오를 안 쓰고 직접 파일을 넣어도 됩니다.
+파일은 `public/assets/memes/` 에 두고 경로만 연결하세요.
+
+```jsonc
+{
+  "id": "muyaho",                             // 고유 id (영문/숫자/-/_)
+  "name": "무야호",                            // 관리용 이름 (alt 텍스트)
+  "caption": "무야호~!",                       // 매칭 연출에 크게 뜨는 대사
+  "image": "assets/memes/muyaho.jpg",         // 고정이미지 (필수)
+  "audioShort": "assets/memes/muyaho-s.mp3",  // 짧은오디오 (필수)
+  "video": "assets/memes/muyaho.mp4",         // 전체오디오+영상 (선택)
+  "audioFull": "assets/memes/muyaho.mp3"      // 영상 없을 때 전체오디오 (선택)
+}
+```
+
+- `video`가 mp4/webm/mov면 **영상 자체 소리**로 재생합니다.
+- `video` 자리에 gif를 넣으면 움짤로 보여주고 소리는 `audioFull`(없으면 `audioShort`)이 담당합니다.
+- 셋 다 없으면 고정이미지 + 짧은오디오로 연출합니다.
+
+## 게임 제목·문구 수정
+
+**`public/content/strings.json`** — 화면에 보이는 모든 텍스트가 여기 한 곳에 있습니다.
+고치고 새로고침하면 바로 반영됩니다 (빌드 불필요).
+
+| 키 | 어디에 나오나 |
+|---|---|
+| `title` | 로고 (타이틀 화면 큰 글씨) |
+| `ribbon` | 로고 위 빨간 리본 |
+| `tagline` / `howto` | 로고 아래 설명 |
+| `start` / `startHint` | 시작 버튼과 그 아래 작은 글씨 |
+| `hudLabel` | 게임 중 타이머 앞 글씨 |
+| `skipHint` | 매칭 연출의 "탭해서 넘기기" |
+| `clearTitle` / `newBest` | 결과 화면 상단 |
+| `rankPreview` / `rankFirst` | 등록 전 등수 안내 (`{rank}` 자리에 숫자) |
+| `askRegister` / `nicknamePlaceholder` / `register` / `registerLater` | 랭킹 등록 |
+| `registered` | 등록 후 문구 (`{rank}` 자리에 숫자) |
+| `boardTitle` / `boardTotal` / `boardEmpty` | 랭킹보드 (`{total}` 자리에 숫자) |
+| `share` / `shareText` | 공유 (`{title}`, `{time}` 자리 채워짐) |
+
+`{rank}`, `{total}`, `{title}`, `{time}` 같은 중괄호는 숫자가 들어갈 자리라서 지우면 안 됩니다.
+
+링크 공유 미리보기(카톡 등) 제목은 `index.html` 상단 `<title>`/`og:` 태그라, 제목을 바꾸면 거기도 같이 고쳐야 합니다.
+
+## 랭킹보드
+
+등급(밈고인물/밈잘알)은 없애고 **시간 등수**만 남겼습니다. 게임을 끝내면:
+
+1. `이 기록이면 N등` 으로 등수를 먼저 보여주고
+2. 닉네임(최대 8자)을 받아 `랭킹 등록` — 안 하고 넘어갈 수도 있습니다
+3. 등록하면 랭킹보드에서 내 줄이 노란색으로 표시됩니다
+
+닉네임은 다음 판에 자동으로 채워집니다.
+
+**저장 위치** — 같은 도메인의 `/api/ranking` 에 요청하고, 실패하면 그 기기에만 저장하며
+"지금은 이 기기에만 저장됩니다" 라고 알려줍니다. 서버가 죽어도 게임은 그대로 돌아갑니다.
+
+- 개발 중(`npm run dev`): `vite.config.ts` 안의 개발용 API가 `.studio/ranking.json` 에 기록
+- 배포 후: `api/ranking.js` (Vercel 서버리스 함수)가 Supabase에 기록
+- 다른 주소를 쓰려면 `.env` 에 `VITE_RANKING_URL=https://...`
+- 닉네임 8자 제한과 기록 범위(3~3600초)는 서버에서 다시 확인합니다
+
+## 배포 (Vercel + Supabase)
+
+### 1. Supabase에 테이블 만들기
+
+[supabase.com](https://supabase.com) 에서 프로젝트를 만들고 (무료), **SQL Editor** 에 아래를 붙여넣고 실행합니다.
+
+```sql
+create table public.rankings (
+  id         bigint generated always as identity primary key,
+  name       text   not null,
+  seconds    double precision not null,
+  at         bigint not null,
+  created_at timestamptz not null default now()
+);
+
+-- 빠른 순 정렬용
+create index rankings_rank_idx on public.rankings (seconds asc, at asc);
+
+-- 정책을 만들지 않으므로 공개 키(anon)로는 아무도 접근할 수 없습니다.
+-- 서버 함수가 쓰는 service_role 키만 읽고 쓸 수 있습니다.
+alter table public.rankings enable row level security;
+```
+
+**Settings → API** 에서 두 값을 복사해 둡니다.
+- `Project URL` (예: `https://abcdefgh.supabase.co`)
+- `service_role` 키 — **절대 공개하지 마세요.** 서버에만 넣습니다.
+
+### 2. GitHub에 올리기
+
+```bash
+git add -A
+git commit -m "짤랑 게임"
+git push -u origin main
+```
+
+### 3. Vercel에 연결
+
+1. [vercel.com](https://vercel.com) → **Add New… → Project** → GitHub 저장소 선택
+2. Framework 는 **Vite** 로 자동 인식됩니다 (Build `npm run build`, Output `dist`)
+3. **Environment Variables** 에 두 개를 추가합니다 (Production/Preview/Development 모두 체크)
+
+   | Name | Value |
+   |---|---|
+   | `SUPABASE_URL` | 1번에서 복사한 Project URL |
+   | `SUPABASE_SERVICE_ROLE_KEY` | 1번에서 복사한 service_role 키 |
+
+4. **Deploy**
+
+`api/ranking.js` 는 Vercel이 자동으로 서버리스 함수로 올려줍니다. 따로 설정할 게 없습니다.
+
+### 4. 확인
+
+- 게임을 한 판 끝내고 닉네임을 등록해봅니다.
+- 결과 화면 아래에 "지금은 이 기기에만 저장됩니다" 가 **안 보이면** 서버에 잘 저장된 것입니다.
+- 보인다면 환경변수 이름·값을 다시 확인하고 재배포하세요. Vercel 대시보드의 함수 로그에 원인이 찍힙니다.
+
+### 환경변수를 바꾼 뒤에는
+
+Vercel은 환경변수를 바꿔도 자동 재배포하지 않습니다. **Deployments → 맨 위 배포 → Redeploy** 를 눌러주세요.
+
+## 게임 설정
+
+**`public/content/config.json`**
+
+- `pairs`: 한 판에 나오는 밈 개수 (4×4 = 8)
+- `mismatchFlipbackMs`: 실패 시 다시 뒤집히기까지 시간
+- `celebrationMinMs`: 매칭 연출 최소 노출 시간 (오디오/영상이 끝나면 닫히고, 탭하면 스킵)
+
+## 동작 메모
+
+- 타이머는 **첫 카드를 뒤집는 순간** 시작되고, 매칭 연출 동안은 **일시정지**됩니다 (클립 길이가 밈마다 달라도 공정).
+- 최고기록은 브라우저 localStorage(`memento:best`)에 저장됩니다.
+- iOS 오디오 제한은 타이틀의 "게임 시작" 탭에서 해제되고, 소리 있는 영상은 카드 탭 제스처 안에서 재생을 시작하므로 자동재생 차단에 걸리지 않습니다.
+- 영상은 그 판에 뽑힌 8개만 미리 버퍼링합니다 (밈 풀이 커져도 첫 로딩이 늘지 않게).

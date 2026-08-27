@@ -1,0 +1,173 @@
+[
+  {
+    "id": "meme01",
+    "name": "속이 후련했냐",
+    "caption": "속이 후련했냐!",
+    "image": "assets/memes/meme01.jpg",
+    "audioShort": "assets/memes/meme01.short.mp3",
+    "audioFull": "assets/memes/meme01.full.mp3",
+    "video": "assets/memes/meme01.mp4"
+  },
+  {
+    "id": "meme02",
+    "name": "거제 야호",
+    "caption": "거제 야호~",
+    "image": "assets/memes/meme02.jpg",
+    "audioShort": "assets/memes/meme02.short.mp3",
+    "audioFull": "assets/memes/meme02.full.mp3",
+    "video": "assets/memes/meme02.mp4"
+  },
+  {
+    "id": "meme03",
+    "name": "지랄하고 자빠졌네",
+    "caption": "지랄하고 자빠졌네",
+    "image": "assets/memes/meme03.jpg",
+    "audioShort": "assets/memes/meme03.short.mp3",
+    "audioFull": "assets/memes/meme03.full.mp3",
+    "video": "assets/memes/meme03.mp4"
+  },
+  {
+    "id": "meme04",
+    "name": "얼마나 처먹는게야",
+    "caption": "얼마나 처먹는게야",
+    "image": "assets/memes/meme04.jpg",
+    "audioShort": "assets/memes/meme04.short.mp3",
+    "audioFull": "assets/memes/meme04.full.mp3",
+    "video": "assets/memes/meme04.mp4"
+  },
+  {
+    "id": "meme05",
+    "name": "김치싸대기",
+    "caption": "김치싸대기",
+    "image": "assets/memes/meme05.jpg",
+    "audioShort": "assets/memes/meme05.short.mp3",
+    "audioFull": "assets/memes/meme05.full.mp3",
+    "video": "assets/memes/meme05.mp4"
+  },
+  {
+    "id": "meme06",
+    "name": "이 뭔 개소리야",
+    "caption": "이 뭔 개소리야",
+    "image": "assets/memes/meme06.jpg",
+    "audioShort": "assets/memes/meme06.short.mp3",
+    "audioFull": "assets/memes/meme06.full.mp3",
+    "video": "assets/memes/meme06.mp4"
+  },
+  {
+    "id": "meme07",
+    "name": "내가 고자라니",
+    "caption": "내가 고자라니",
+    "image": "assets/memes/meme07.jpg",
+    "audioShort": "assets/memes/meme07.short.mp3",
+    "audioFull": "assets/memes/meme07.full.mp3",
+    "video": "assets/memes/meme07.mp4"
+  },
+  {
+    "id": "meme08",
+    "name": "개 짖는 소리 좀 안 나게 해라",
+    "caption": "개 짖는 소리 좀 안 나게 해라",
+    "image": "assets/memes/meme08.jpg",
+    "audioShort": "assets/memes/meme08.short.mp3",
+    "audioFull": "assets/memes/meme08.full.mp3",
+    "video": "assets/memes/meme08.mp4"
+  },
+  {
+    "id": "meme09",
+    "name": "꽁꽁 얼어붙은 한강 위로",
+    "caption": "꽁꽁 얼어붙은 한강 위로",
+    "image": "assets/memes/meme09.jpg",
+    "audioShort": "assets/memes/meme09.short.mp3",
+    "audioFull": "assets/memes/meme09.full.mp3",
+    "video": "assets/memes/meme09.mp4"
+  },
+  {
+    "id": "meme10",
+    "name": "강한 용사 여호와",
+    "caption": "강한 용사 여호와",
+    "image": "assets/memes/meme10.jpg",
+    "audioShort": "assets/memes/meme10.short.mp3",
+    "audioFull": "assets/memes/meme10.full.mp3",
+    "video": "assets/memes/meme10.mp4"
+  },
+  {
+    "id": "meme11",
+    "name": "아부지 뭐하시노",
+    "caption": "아부지 뭐하시노",
+    "image": "assets/memes/meme11.jpg",
+    "audioShort": "assets/memes/meme11.short.mp3",
+    "audioFull": "assets/memes/meme11.full.mp3",
+    "video": "assets/memes/meme11.mp4"
+  },
+  {
+    "id": "meme12",
+    "name": "안녕히 계세요 여러분",
+    "caption": "안녕히 계세요 여러분",
+    "image": "assets/memes/meme12.jpg",
+    "audioShort": "assets/memes/meme12.short.mp3",
+    "audioFull": "assets/memes/meme12.full.mp3",
+    "video": "assets/memes/meme12.mp4"
+  },
+  {
+    "id": "meme13",
+    "name": "사탄들의 학교",
+    "caption": "사탄들의 학교",
+    "image": "assets/memes/meme13.jpg",
+    "audioShort": "assets/memes/meme13.short.mp3",
+    "audioFull": "assets/memes/meme13.full.mp3",
+    "video": "assets/memes/meme13.mp4"
+  },
+  {
+    "id": "meme14",
+    "name": "장충동 왕족발 보쌈",
+    "caption": "장충동 왕족발 보쌈",
+    "image": "assets/memes/meme14.jpg",
+    "audioShort": "assets/memes/meme14.short.mp3",
+    "audioFull": "assets/memes/meme14.full.mp3",
+    "video": "assets/memes/meme14.mp4"
+  },
+  {
+    "id": "meme15",
+    "name": "오이쉬에",
+    "caption": "오이쉬에",
+    "image": "assets/memes/meme15.jpg",
+    "audioShort": "assets/memes/meme15.short.mp3",
+    "audioFull": "assets/memes/meme15.full.mp3",
+    "video": "assets/memes/meme15.mp4"
+  },
+  {
+    "id": "meme16",
+    "name": "서영락대리",
+    "caption": "서영락대리",
+    "image": "assets/memes/meme16.jpg",
+    "audioShort": "assets/memes/meme16.short.mp3",
+    "audioFull": "assets/memes/meme16.full.mp3",
+    "video": "assets/memes/meme16.mp4"
+  },
+  {
+    "id": "meme17",
+    "name": "잊고 잊혀지고 지우고",
+    "caption": "잊고 잊혀지고 지우고",
+    "image": "assets/memes/meme17.jpg",
+    "audioShort": "assets/memes/meme17.short.mp3",
+    "audioFull": "assets/memes/meme17.full.mp3",
+    "video": "assets/memes/meme17.mp4"
+  },
+  {
+    "id": "meme18",
+    "name": "무대를 뒤집어 놓으셨다",
+    "caption": "무대를 뒤집어 놓으셨다",
+    "image": "assets/memes/meme18.jpg",
+    "audioShort": "assets/memes/meme18.short.mp3",
+    "audioFull": "assets/memes/meme18.full.mp3",
+    "video": "assets/memes/meme18.mp4"
+  },
+  {
+    "id": "meme19",
+    "name": "숲튽훈",
+    "caption": "숲튽훈",
+    "image": "assets/memes/meme19.jpg",
+    "audioShort": "assets/memes/meme19.short.mp3",
+    "audioFull": "assets/memes/meme19.full.mp3",
+    "video": "assets/memes/meme19.mp4"
+  }
+]

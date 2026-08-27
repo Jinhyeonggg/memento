@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>밈 스튜디오</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>" />
+  <link rel="stylesheet" href="/studio.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <h1>밈 스튜디오</h1>
+  <p class="hint">유튜브 링크로 넉넉히 받아두고, 소리 들으면서 구간을 다듬어 저장합니다</p>
+  <span class="pool" id="pool"></span>
+</header>
+
+<main>
+  <!-- 왼쪽: 밈 목록 -->
+  <aside class="list-pane">
+    <div class="pane-head">
+      <h2>밈 목록</h2>
+      <button class="btn small" id="btn-new">＋ 새 밈</button>
+    </div>
+    <ul class="meme-list" id="meme-list"></ul>
+  </aside>
+
+  <!-- 오른쪽: 작업 -->
+  <section class="work-pane">
+
+    <!-- 1. 받기 -->
+    <div class="step">
+      <div class="step-head"><b>1</b> 넉넉하게 받기</div>
+      <div class="grab-form">
+        <label class="field wide">
+          <span>유튜브 링크</span>
+          <input type="url" id="in-url" placeholder="https://youtu.be/..." />
+        </label>
+        <span class="vid-info" id="vid-info"></span>
+        <label class="field">
+          <span>시작</span>
+          <input type="text" id="in-start" placeholder="1:10" />
+        </label>
+        <label class="field">
+          <span>끝 <em>비우면 끝까지</em></span>
+          <input type="text" id="in-end" placeholder="끝까지" />
+        </label>
+        <button class="btn primary" id="btn-grab">영상 받기</button>
+      </div>
+      <p class="tip">자를 지점 앞뒤로 몇 초 여유를 두고 받으세요. 정밀한 구간은 아래에서 소리 들으며 정합니다. 끝을 비우면 영상 끝까지 받습니다.</p>
+      <pre class="log" id="log" hidden></pre>
+    </div>
+
+    <!-- 2. 구간 다듬기 -->
+    <div class="step" id="step-trim" hidden>
+      <div class="step-head"><b>2</b> 소리 들으면서 구간 정하기</div>
+
+      <div class="trim-layout">
+        <div class="video-box">
+          <div class="video-stage" id="video-stage">
+            <video id="video" playsinline muted></video>
+            <div class="crop-box" id="crop-box">
+              <i class="ch nw" data-corner="nw"></i>
+              <i class="ch ne" data-corner="ne"></i>
+              <i class="ch sw" data-corner="sw"></i>
+              <i class="ch se" data-corner="se"></i>
+            </div>
+          </div>
+
+          <div class="crop-row">
+            <span class="crop-label">영상 자르기</span>
+            <button class="btn tiny ratio active" data-ratio="full">전체</button>
+            <button class="btn tiny ratio" data-ratio="free">자유</button>
+            <button class="btn tiny ratio" data-ratio="1">1:1</button>
+            <button class="btn tiny ratio" data-ratio="0.75">3:4</button>
+            <button class="btn tiny ratio" data-ratio="0.5625">9:16</button>
+          </div>
+          <p class="crop-info" id="crop-info"></p>
+
+          <div class="video-tools">
+            <button class="btn tiny" id="btn-poster">이 장면을 짤로</button>
+            <span class="poster-time" id="poster-time"></span>
+          </div>
+          <div class="poster-preview">
+            <span>짤 미리보기 (자른 영역)</span>
+            <canvas id="poster-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="trim-box">
+          <div class="seg-tabs" role="tablist">
+            <button class="seg-tab active" id="tab-main" data-seg="main" role="tab">
+              본편 <em>매칭 후 · 영상＋전체오디오</em>
+            </button>
+            <button class="seg-tab" id="tab-preview" data-seg="preview" role="tab">
+              미리듣기 <em>매칭 전 · 짧은오디오</em>
+            </button>
+          </div>
+
+          <div class="wave-wrap" id="wave-wrap">
+            <canvas id="wave"></canvas>
+            <div class="region region-main" id="region-main"></div>
+            <div class="region region-preview" id="region-preview"></div>
+            <div class="handle handle-start" id="handle-start" title="시작 바"><i></i></div>
+            <div class="handle handle-end" id="handle-end" title="끝 바"><i></i></div>
+            <div class="playhead" id="playhead"></div>
+            <div class="wave-loading" id="wave-loading">파형 그리는 중…</div>
+          </div>
+
+          <div class="transport">
+            <button class="btn play" id="btn-loop">▶ 반복재생</button>
+            <button class="btn" id="btn-play-all">전체 듣기</button>
+            <label class="chk"><input type="checkbox" id="chk-scrub" checked /> 바 움직일 때 소리</label>
+            <span class="seg-dur" id="seg-dur"></span>
+          </div>
+
+          <div class="num-row">
+            <label class="field">
+              <span>시작 (초)</span>
+              <input type="number" id="num-start" step="0.01" min="0" />
+            </label>
+            <label class="field">
+              <span>끝 (초)</span>
+              <input type="number" id="num-end" step="0.01" min="0" />
+            </label>
+            <button class="btn tiny" id="btn-nudge-in">시작 ＋0.05</button>
+            <button class="btn tiny" id="btn-nudge-out">끝 －0.05</button>
+          </div>
+          <p class="tip">
+            반복재생을 켜 둔 채로 바를 끌면 소리가 바로 바뀝니다.
+            <kbd>Space</kbd> 반복재생 · <kbd>←</kbd><kbd>→</kbd> 선택한 바 0.02초씩
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 저장 -->
+    <div class="step" id="step-save" hidden>
+      <div class="step-head"><b>3</b> 저장</div>
+      <div class="save-form">
+        <label class="field">
+          <span>id (파일명)</span>
+          <input type="text" id="in-id" />
+        </label>
+        <label class="field">
+          <span>이름 (관리용)</span>
+          <input type="text" id="in-name" placeholder="무야호" />
+        </label>
+        <label class="field wide">
+          <span>대사 (매칭 연출에 크게 뜨는 문구)</span>
+          <input type="text" id="in-caption" placeholder="무야호~!" />
+        </label>
+        <label class="chk"><input type="checkbox" id="chk-video" checked /> 매칭 연출에 영상 사용</label>
+        <button class="btn primary" id="btn-save">잘라서 저장</button>
+      </div>
+      <p class="status" id="status"></p>
+    </div>
+
+  </section>
+</main>
+
+<script src="/studio.js"></script>
+</body>
+</html>

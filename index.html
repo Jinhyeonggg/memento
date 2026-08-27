@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <!-- 게임 제목/문구는 public/content/strings.json 에서 수정하세요.
+       아래 <title>과 og 태그는 공유 미리보기용이라 strings.json과 함께 직접 수정해야 합니다. -->
+  <title>짤랑 — 한국인만 풀 수 있는 카드찾기</title>
+  <meta property="og:title" content="짤랑 — 한국인만 풀 수 있는 카드찾기" />
+  <meta property="og:description" content="짤과 소리의 짝을 찾아라! 넌 몇 초 컷?" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🃏</text></svg>" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- 타이틀 -->
+    <section class="screen active" id="screen-title">
+      <div class="clouds"><i class="cloud c1"></i><i class="cloud c2"></i></div>
+      <span class="ribbon" data-str="ribbon"></span>
+      <h1 class="logo" data-str="title"></h1>
+      <p class="tagline" data-str="tagline"></p>
+      <p class="howto" data-str="howto"></p>
+      <button class="gbtn red start-btn" id="btn-start" disabled>
+        <span data-str="loading" id="start-label"></span>
+        <small data-str="startHint"></small>
+      </button>
+      <div class="best-pill" id="title-best" hidden>
+        🏆 <span data-str="bestLabel"></span> <b id="title-best-time"></b>
+      </div>
+    </section>
+
+    <!-- 게임 -->
+    <section class="screen" id="screen-game">
+      <div class="hud">
+        <span class="hud-label" data-str="hudLabel"></span>
+        <span class="hud-time" id="hud-time">0.0</span>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <!-- 매칭 연출 오버레이 -->
+    <div class="celebration" id="celebration" hidden>
+      <div class="celebration-caption" id="cele-caption"></div>
+      <div class="celebration-media" id="cele-media"></div>
+      <div class="celebration-skip" data-str="skipHint"></div>
+    </div>
+
+    <!-- 결과 -->
+    <section class="screen" id="screen-result">
+      <div class="clouds"><i class="cloud c1"></i><i class="cloud c2"></i></div>
+      <h2 class="result-title" data-str="clearTitle"></h2>
+      <div class="result-time"><span id="result-time"></span><em>초</em></div>
+      <div class="new-best" id="new-best" hidden data-str="newBest"></div>
+
+      <div class="rank-line" id="rank-line" hidden></div>
+
+      <!-- 랭킹 등록 -->
+      <div class="register-box" id="register-box" hidden>
+        <p class="register-ask" data-str="askRegister"></p>
+        <input type="text" id="nickname" maxlength="8" autocomplete="nickname"
+               enterkeyhint="done" />
+        <div class="register-btns">
+          <button class="gbtn green" id="btn-register" data-str="register"></button>
+          <button class="link-btn" id="btn-register-later" data-str="registerLater"></button>
+        </div>
+      </div>
+
+      <!-- 랭킹보드 -->
+      <div class="board" id="board" hidden>
+        <div class="board-head">
+          <span data-str="boardTitle"></span>
+          <b id="board-total"></b>
+        </div>
+        <ol class="board-list" id="board-list"></ol>
+        <p class="board-note" id="board-note"></p>
+      </div>
+
+      <div class="best-pill" id="result-best" hidden>
+        🏆 <span data-str="bestLabel"></span> <b id="result-best-time"></b>
+      </div>
+      <div class="result-btns">
+        <button class="gbtn yellow" id="btn-share" data-str="share"></button>
+        <button class="gbtn blue" id="btn-retry" data-str="retry"></button>
+      </div>
+      <div class="toast" id="toast" hidden></div>
+    </section>
+
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
