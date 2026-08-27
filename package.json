@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "studio": "node scripts/studio.mjs",
-    "placeholders": "node scripts/make-placeholders.mjs"
+    "placeholders": "node scripts/make-placeholders.mjs",
+    "sounds": "node scripts/make-sounds.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

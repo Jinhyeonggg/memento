@@ -169,5 +169,14 @@
     "audioShort": "assets/memes/meme19.short.mp3",
     "audioFull": "assets/memes/meme19.full.mp3",
     "video": "assets/memes/meme19.mp4"
+  },
+  {
+    "id": "meme20",
+    "name": "복통령",
+    "caption": "복통령",
+    "image": "assets/memes/meme20.jpg",
+    "audioShort": "assets/memes/meme20.short.mp3",
+    "audioFull": "assets/memes/meme20.full.mp3",
+    "video": "assets/memes/meme20.mp4"
   }
 ]
