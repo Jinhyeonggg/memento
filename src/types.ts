@@ -38,6 +38,16 @@ export interface Strings {
   shareText: string
   shareCopied: string
   skipHint: string
+  testTitle: string
+  testDesc: string
+  testYes: string
+  testNo: string
+  fixTitle: string
+  fixIos: string[]
+  fixAndroid: string[]
+  fixNote: string
+  retest: string
+  skipTest: string
   rankPreview: string
   rankFirst: string
   askRegister: string

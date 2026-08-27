@@ -114,12 +114,71 @@ async function boot(): Promise<void> {
     return
   }
 
-  startBtn.addEventListener('click', () => {
-    audio.unlock()
+  // ── 소리 확인 → 게임 시작 ──
+  const soundCheck = $('#sound-check')
+  const soundAsk = $('#sound-ask')
+  const soundFix = $('#sound-fix')
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
+
+  function playTestSound(): void {
+    audio.stopBgm() // 테스트 소리를 또렷하게 듣도록
+    setTimeout(() => audio.sfx('test'), 320)
+  }
+
+  function beginGame(): void {
+    audio.stopBgm()
+    soundCheck.hidden = true
     track('start')
     newGame()
     showScreen('screen-game')
+  }
+
+  startBtn.addEventListener('click', () => {
+    audio.unlock()
+    audio.sfx('start')
+    soundAsk.hidden = false
+    soundFix.hidden = true
+    soundCheck.hidden = false
+    playTestSound()
   })
+
+  $('#btn-sound-yes').addEventListener('click', () => {
+    track('sound_ok')
+    beginGame()
+  })
+
+  $('#btn-sound-no').addEventListener('click', () => {
+    track('sound_fail')
+    const steps = isIOS ? strings.fixIos : strings.fixAndroid
+    const list = $('#fix-list')
+    list.innerHTML = ''
+    for (const step of steps) {
+      const li = document.createElement('li')
+      li.textContent = step
+      list.appendChild(li)
+    }
+    soundAsk.hidden = true
+    soundFix.hidden = false
+  })
+
+  $('#btn-retest').addEventListener('click', () => {
+    soundFix.hidden = true
+    soundAsk.hidden = false
+    playTestSound()
+  })
+
+  $('#btn-skip-test').addEventListener('click', beginGame)
+
+  // 타이틀에서 화면을 처음 만질 때 배경음악을 켭니다.
+  // 브라우저 정책상 그 전에는 어떤 소리도 낼 수 없습니다.
+  const bgmOnFirstTouch = (e: Event): void => {
+    if (!$('#screen-title').classList.contains('active')) return
+    if (e.target instanceof Element && e.target.closest('#btn-start')) return
+    document.removeEventListener('pointerdown', bgmOnFirstTouch)
+    audio.unlock()
+    audio.startBgm()
+  }
+  document.addEventListener('pointerdown', bgmOnFirstTouch)
 
   // 도중에 나갔을 때 어디까지 했는지 같이 남깁니다
   setLeaveInfo(() => ({
@@ -185,10 +244,11 @@ async function boot(): Promise<void> {
     // 틀려도 소리는 끝까지 들려주고, 다음 쌍을 시도할 때 끊습니다
     if (firstPick < 0) audio.stop()
 
-    el.classList.add('open')
-    audio.sfx('flip')
-
     const card = deck[idx]
+    el.classList.add('open')
+    // 짤 카드는 가볍고 짧게, 소리 카드는 넘김 소리
+    audio.sfx(card.kind === 'img' ? 'tap' : 'flip')
+
     if (card.kind === 'snd') {
       // 매칭 전: 짧은 클립 재생
       audio.play(`${card.memeId}:short`)

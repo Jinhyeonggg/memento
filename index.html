@@ -55,6 +55,29 @@
       <div class="grid" id="grid"></div>
     </section>
 
+    <!-- 소리 확인 -->
+    <div class="sound-check" id="sound-check" hidden>
+      <div class="sound-box">
+        <div id="sound-ask">
+          <h2 data-str="testTitle"></h2>
+          <p class="sound-desc" data-str="testDesc"></p>
+          <div class="sound-btns">
+            <button class="gbtn green" id="btn-sound-yes" data-str="testYes"></button>
+            <button class="gbtn blue" id="btn-sound-no" data-str="testNo"></button>
+          </div>
+        </div>
+        <div id="sound-fix" hidden>
+          <h2 data-str="fixTitle"></h2>
+          <ol class="fix-list" id="fix-list"></ol>
+          <p class="fix-note" data-str="fixNote"></p>
+          <div class="sound-btns">
+            <button class="gbtn yellow" id="btn-retest" data-str="retest"></button>
+            <button class="link-btn" id="btn-skip-test" data-str="skipTest"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 매칭 연출 오버레이 -->
     <div class="celebration" id="celebration" hidden>
       <div class="celebration-caption" id="cele-caption"></div>

@@ -7,7 +7,9 @@
 
 const TABLE = 'events'
 const MAX_TEXT = 200
-const ALLOWED = new Set(['visit', 'start', 'clear', 'register', 'retry', 'leave'])
+const ALLOWED = new Set([
+  'visit', 'start', 'clear', 'register', 'retry', 'leave', 'sound_ok', 'sound_fail',
+])
 
 const clip = (v, n = MAX_TEXT) => (typeof v === 'string' ? v.slice(0, n) : null)
 const int = (v) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : null)

@@ -132,37 +132,112 @@ export class AudioEngine {
     }
   }
 
+  /** 음 하나 예약 */
+  private tone(
+    freq: number,
+    at: number,
+    dur: number,
+    type: OscillatorType,
+    vol: number,
+    dest: AudioNode,
+  ): void {
+    const o = this.ctx.createOscillator()
+    const g = this.ctx.createGain()
+    o.type = type
+    o.frequency.value = freq
+    g.gain.setValueAtTime(0.0001, at)
+    g.gain.exponentialRampToValueAtTime(vol, at + 0.015)
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur)
+    o.connect(g)
+    g.connect(dest)
+    o.start(at)
+    o.stop(at + dur + 0.05)
+  }
+
   /** 뽕짝 신스 효과음 */
-  sfx(name: 'flip' | 'fail' | 'clear'): void {
-    const t = this.ctx.currentTime
-    const notes: Array<{ f: number; d: number; type: OscillatorType }> =
-      name === 'flip'
-        ? [{ f: 880, d: 0.06, type: 'triangle' }]
-        : name === 'fail'
-          ? [
-              { f: 220, d: 0.1, type: 'sawtooth' },
-              { f: 180, d: 0.12, type: 'sawtooth' },
-            ]
-          : [
-              { f: 523, d: 0.09, type: 'square' },
-              { f: 659, d: 0.09, type: 'square' },
-              { f: 784, d: 0.09, type: 'square' },
-              { f: 1046, d: 0.22, type: 'square' },
-            ]
-    let at = t
-    for (const n of notes) {
-      const o = this.ctx.createOscillator()
-      const g = this.ctx.createGain()
-      o.type = n.type
-      o.frequency.value = n.f
-      g.gain.setValueAtTime(0.0001, at)
-      g.gain.exponentialRampToValueAtTime(0.1, at + 0.015)
-      g.gain.exponentialRampToValueAtTime(0.0001, at + n.d)
-      o.connect(g)
-      g.connect(this.ctx.destination)
-      o.start(at)
-      o.stop(at + n.d + 0.05)
-      at += n.d
+  sfx(name: 'flip' | 'tap' | 'fail' | 'clear' | 'start' | 'test'): void {
+    void this.ctx.resume()
+    // [주파수, 길이, 파형, 볼륨]
+    const table: Record<string, Array<[number, number, OscillatorType, number]>> = {
+      flip: [[880, 0.06, 'triangle', 0.1]], // 소리 카드
+      tap: [[1320, 0.035, 'triangle', 0.055]], // 짤 카드 — 가볍고 짧게
+      fail: [
+        [220, 0.1, 'sawtooth', 0.1],
+        [180, 0.12, 'sawtooth', 0.1],
+      ],
+      start: [
+        [392, 0.07, 'square', 0.09],
+        [523, 0.07, 'square', 0.09],
+        [784, 0.22, 'square', 0.1],
+      ],
+      test: [
+        [784, 0.16, 'square', 0.13],
+        [1046, 0.3, 'square', 0.13],
+      ],
+      clear: [
+        [523, 0.09, 'square', 0.1],
+        [659, 0.09, 'square', 0.1],
+        [784, 0.09, 'square', 0.1],
+        [1046, 0.22, 'square', 0.1],
+      ],
     }
+    let at = this.ctx.currentTime
+    for (const [f, d, type, vol] of table[name]) {
+      this.tone(f, at, d, type, vol, this.ctx.destination)
+      at += d
+    }
+  }
+
+  // ── 타이틀 배경음악 (8비트 루프, 파일 없이 합성) ──
+  private static readonly BGM = [
+    { bass: 130.81, mel: [329.63, 0, 392.0, 0, 523.25, 0, 392.0, 0] }, // C
+    { bass: 110.0, mel: [329.63, 0, 440.0, 0, 523.25, 0, 440.0, 0] }, // Am
+    { bass: 87.31, mel: [349.23, 0, 440.0, 0, 523.25, 0, 440.0, 0] }, // F
+    { bass: 98.0, mel: [293.66, 0, 392.0, 0, 493.88, 0, 392.0, 0] }, // G
+  ]
+  private bgmGain: GainNode | null = null
+  private bgmTimer = 0
+
+  get bgmPlaying(): boolean {
+    return this.bgmGain !== null
+  }
+
+  /** 타이틀에서만 도는 루프. 게임이 시작되면 끕니다 (밈 소리를 가리지 않게) */
+  startBgm(): void {
+    if (this.bgmGain) return
+    void this.ctx.resume()
+    const out = this.ctx.createGain()
+    out.gain.value = 0.05
+    out.connect(this.ctx.destination)
+    this.bgmGain = out
+
+    const STEP = 0.25
+    const BAR = STEP * 8
+    const LOOP = BAR * AudioEngine.BGM.length
+    let nextAt = this.ctx.currentTime + 0.1
+
+    const schedule = (): void => {
+      if (!this.bgmGain) return
+      AudioEngine.BGM.forEach((bar, i) => {
+        const at = nextAt + i * BAR
+        this.tone(bar.bass, at, BAR * 0.9, 'triangle', 0.5, out)
+        bar.mel.forEach((f, n) => {
+          if (f) this.tone(f, at + n * STEP, STEP * 0.8, 'square', 0.3, out)
+        })
+      })
+      nextAt += LOOP
+      this.bgmTimer = window.setTimeout(schedule, LOOP * 1000 - 250)
+    }
+    schedule()
+  }
+
+  stopBgm(): void {
+    clearTimeout(this.bgmTimer)
+    this.bgmTimer = 0
+    const out = this.bgmGain
+    if (!out) return
+    this.bgmGain = null
+    out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08)   // 뚝 끊지 않게
+    setTimeout(() => out.disconnect(), 800)
   }
 }
