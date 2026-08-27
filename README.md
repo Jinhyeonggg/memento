@@ -182,6 +182,36 @@ alter table public.rankings enable row level security;
 - `Project URL` (예: `https://abcdefgh.supabase.co`)
 - `service_role` 키 — **절대 공개하지 마세요.** 서버에만 넣습니다.
 
+**같은 SQL Editor에서 기록용 테이블도 만들어 둡니다** (접속·플레이·이탈 로그, 아래 "이용 기록" 참고).
+
+```sql
+create table public.events (
+  id         bigint generated always as identity primary key,
+  at         timestamptz not null default now(),
+  session_id text not null,          -- 탭 단위 (한 번의 방문)
+  visitor_id text not null,          -- 기기 단위 (재방문 판별)
+  name       text not null,          -- visit | start | clear | register | retry | leave
+  screen     text,                   -- title | game | result
+  elapsed_ms integer,                -- 페이지 연 뒤 지난 시간
+  play_ms    integer,                -- 실제 게임 시간
+  seconds    double precision,       -- 클리어 기록
+  matched    integer,                -- 나갈 때 맞춘 짝 수
+  pairs      integer,                -- 그 판의 총 짝 수
+  referrer   text,
+  source     text,                   -- instagram | kakao | direct ...
+  browser    text,                   -- instagram-inapp | safari | chrome ...
+  device     text,                   -- mobile | tablet | desktop
+  os         text,
+  viewport   text
+);
+
+create index events_at_idx on public.events (at desc);
+create index events_name_idx on public.events (name, at desc);
+create index events_session_idx on public.events (session_id);
+
+alter table public.events enable row level security;
+```
+
 ### 2. GitHub에 올리기
 
 ```bash
@@ -222,6 +252,68 @@ Vercel은 환경변수를 바꿔도 자동 재배포하지 않습니다. **Deplo
 - `pairs`: 한 판에 나오는 밈 개수 (4×4 = 8)
 - `mismatchFlipbackMs`: 실패 시 다시 뒤집히기까지 시간
 - `celebrationMinMs`: 매칭 연출 최소 노출 시간 (오디오/영상이 끝나면 닫히고, 탭하면 스킵)
+
+## 이용 기록 (접속·플레이·이탈)
+
+나중에 분석할 수 있게 **Supabase `events` 테이블에 쌓기만** 합니다. 화면에 보여주는 대시보드는 없습니다.
+기록이 실패해도 게임은 그대로 돌아갑니다.
+
+**남는 이벤트**
+
+| 이벤트 | 언제 | 같이 남는 값 |
+|---|---|---|
+| `visit` | 페이지를 열었을 때 | 유입 경로, 기기, 브라우저 |
+| `start` | `게임 시작` 을 눌렀을 때 | |
+| `clear` | 다 맞췄을 때 | 기록(초), 짝 수 |
+| `register` | 랭킹에 이름을 올렸을 때 | 기록(초) |
+| `retry` | `다시 도전` 을 눌렀을 때 | |
+| `leave` | 화면을 벗어났을 때 (탭 전환·닫기) | 머문 시간, 그때 화면, 맞춘 짝 수 |
+
+`leave` 는 `sendBeacon` 으로 보내서 페이지를 닫아도 전송됩니다.
+앱을 나갔다 돌아오면 다음 이탈도 다시 기록되므로, 분석할 땐 세션별 **마지막** `leave` 를 보면 됩니다.
+
+**개인정보** — IP나 원본 User-Agent 문자열은 저장하지 않습니다. 브라우저·기기·OS 종류로만 분류해 남기고,
+방문자 구분은 브라우저에 저장한 무작위 id 로만 합니다. 닉네임은 랭킹에 직접 올린 것만 남습니다.
+
+### 나중에 볼 때 쓰는 쿼리
+
+Supabase SQL Editor 에 붙여넣으면 됩니다.
+
+```sql
+-- 날짜별 방문자 / 세션 / 게임 시작 / 클리어
+select date(at at time zone 'Asia/Seoul') as 날짜,
+       count(distinct visitor_id)                                as 방문자,
+       count(distinct session_id)                                as 세션,
+       count(*) filter (where name = 'start')                    as 시작,
+       count(*) filter (where name = 'clear')                    as 클리어
+from events group by 1 order by 1 desc;
+
+-- 유입 경로별 (인스타·카톡·직접 등)
+select source, count(distinct session_id) as 세션,
+       count(*) filter (where name = 'clear') as 클리어
+from events group by 1 order by 2 desc;
+
+-- 어디서 이탈했나 (세션마다 마지막 leave 기준)
+select screen as 이탈화면, count(*) as 인원,
+       round(avg(elapsed_ms)/1000.0, 1) as 평균체류초,
+       round(avg(matched), 1) as 평균맞춘짝
+from (select distinct on (session_id) * from events
+      where name = 'leave' order by session_id, at desc) t
+group by 1 order by 2 desc;
+
+-- 클리어 기록 분포
+select round(avg(seconds), 1) as 평균초, min(seconds) as 최고기록,
+       percentile_cont(0.5) within group (order by seconds) as 중앙값,
+       count(*) as 판수
+from events where name = 'clear';
+
+-- 시작한 사람 중 몇 %가 끝까지 했나
+select round(100.0 * count(distinct session_id) filter (where name = 'clear')
+             / nullif(count(distinct session_id) filter (where name = 'start'), 0), 1) as 완주율
+from events;
+```
+
+**개발 중에는** Supabase 대신 `.studio/events.jsonl` 에 한 줄씩 쌓입니다 (git에 올라가지 않습니다).
 
 ## 휴대폰에서 소리 (아이폰 / 갤럭시)
 

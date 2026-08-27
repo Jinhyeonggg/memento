@@ -1,4 +1,5 @@
 import './styles.css'
+import { initAnalytics, setLeaveInfo, setScreen, track } from './analytics'
 import { AudioEngine } from './audio'
 import { buildDeck, formatTime, Stopwatch } from './game'
 import {
@@ -40,9 +41,11 @@ function applyStrings(strings: Strings): void {
 function showScreen(id: string): void {
   document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'))
   $(`#${id}`).classList.add('active')
+  setScreen(id.replace('screen-', ''))
 }
 
 async function boot(): Promise<void> {
+  initAnalytics()
   const [strings, config, memes] = await Promise.all([
     loadJson<Strings>('content/strings.json'),
     loadJson<GameConfig>('content/config.json'),
@@ -113,9 +116,17 @@ async function boot(): Promise<void> {
 
   startBtn.addEventListener('click', () => {
     audio.unlock()
+    track('start')
     newGame()
     showScreen('screen-game')
   })
+
+  // 도중에 나갔을 때 어디까지 했는지 같이 남깁니다
+  setLeaveInfo(() => ({
+    matched: matchedCount,
+    pairs: deck.length / 2,
+    playMs: watch.started ? Math.round(watch.elapsed() * 1000) : 0,
+  }))
 
   // ── 게임 상태 ──
   let deck: Card[] = []
@@ -335,6 +346,7 @@ async function boot(): Promise<void> {
     registerBtn.textContent = strings.register
 
     showScreen('screen-result')
+    track('clear', { seconds: finalTime, playMs: Math.round(finalTime * 1000), pairs: deck.length / 2 })
     void showRankPreview()
   }
 
@@ -416,6 +428,7 @@ async function boot(): Promise<void> {
     boardEl.hidden = false
     registerBox.hidden = true
     rankLine.innerHTML = strings.registered.replace('{rank}', `<b>${board.rank}</b>`)
+    track('register', { seconds: finalTime })
   })
 
   nickname.addEventListener('keydown', (e) => {
@@ -427,6 +440,7 @@ async function boot(): Promise<void> {
   })
 
   $('#btn-retry').addEventListener('click', () => {
+    track('retry')
     newGame()
     showScreen('screen-game')
   })

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Plugin, defineConfig } from 'vite'
 
@@ -113,8 +113,41 @@ function siteUrl(): Plugin {
   }
 }
 
+/** 개발용 기록 API. 배포에서는 api/log.js 가 Supabase에 넣습니다.
+ *  여기서는 .studio/events.jsonl 에 한 줄씩 쌓습니다. */
+function logApi(): Plugin {
+  const FILE = join(process.cwd(), '.studio', 'events.jsonl')
+  return {
+    name: 'log-dev-api',
+    configureServer(server) {
+      server.middlewares.use('/api/log', (req, res) => {
+        if (req.method !== 'POST') {
+          res.statusCode = 405
+          return res.end()
+        }
+        let body = ''
+        req.on('data', (c) => {
+          body += c
+          if (body.length > 8192) req.destroy()
+        })
+        req.on('end', () => {
+          try {
+            const row = { at: new Date().toISOString(), ...JSON.parse(body || '{}') }
+            mkdirSync(join(process.cwd(), '.studio'), { recursive: true })
+            appendFileSync(FILE, `${JSON.stringify(row)}\n`)
+          } catch {
+            /* 기록 실패는 무시 */
+          }
+          res.statusCode = 204
+          res.end()
+        })
+      })
+    },
+  }
+}
+
 export default defineConfig({
   base: './',
-  plugins: [rankingApi(), siteUrl()],
+  plugins: [rankingApi(), logApi(), siteUrl()],
   server: { port: 5173 },
 })
