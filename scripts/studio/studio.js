@@ -17,8 +17,11 @@ let seg = { main: { start: 0, end: 0 }, preview: { start: 0, end: 0 } }
 let activeSeg = 'main'
 let activeHandle = 'start'
 let posterTime = 0
-let crop = { x: 0, y: 0, w: 1, h: 1 } // 영상 크기 자르기 (0~1 비율)
-let cropMode = 'full' // 'full' | 'free' | 가로세로비 문자열
+// 크기 자르기 (0~1 비율). 영상과 짤을 따로 잡을 수 있습니다.
+let crops = { video: { x: 0, y: 0, w: 1, h: 1 }, poster: { x: 0, y: 0, w: 1, h: 1 } }
+// 'full' | 'free' | 가로세로비 문자열, 짤은 'follow'(영상과 같게)도 가능
+let cropModes = { video: 'full', poster: 'follow' }
+let cropTarget = 'video'
 let vw = 0
 let vh = 0
 
@@ -36,7 +39,10 @@ const el = {
   video: $('#video'),
   stage: $('#video-stage'),
   cropBox: $('#crop-box'),
+  cropGhost: $('#crop-ghost'),
   cropInfo: $('#crop-info'),
+  ratioFollow: $('#ratio-follow'),
+  savePoster: $('#btn-save-poster'),
   wrap: $('#wave-wrap'),
   wave: $('#wave'),
   waveLoading: $('#wave-loading'),
@@ -464,35 +470,66 @@ window.addEventListener('keydown', (e) => {
   }
 })
 
-// ── 영상 크기 자르기 ───────────────────────────────────
+// ── 크기 자르기 (영상 / 짤을 따로) ──────────────────────
+const CROP_FULL = { x: 0, y: 0, w: 1, h: 1 }
 const clamp01 = (v, max = 1) => Math.min(Math.max(v, 0), max)
-const ratioNum = () => (cropMode === 'full' || cropMode === 'free' ? null : Number(cropMode))
+/** 'full'·'free'·'follow' 는 비율 고정이 없습니다 */
+const ratioNum = (mode) =>
+  mode === 'full' || mode === 'free' || mode === 'follow' ? null : Number(mode)
+
+const activeCrop = () => crops[cropTarget]
+const activeMode = () => cropModes[cropTarget]
+/** 짤에 실제로 적용되는 영역 ('영상과 같게'면 영상 크롭을 따릅니다) */
+const posterRect = () => (cropModes.poster === 'follow' ? crops.video : crops.poster)
+const posterIsFull = () =>
+  cropModes.poster === 'follow' ? cropModes.video === 'full' : cropModes.poster === 'full'
+/** 그 모드에서 상자를 직접 끌 수 있는지 */
+const editable = (mode) => mode !== 'full' && mode !== 'follow'
+
+const place = (box, c) => {
+  box.style.left = `${c.x * 100}%`
+  box.style.top = `${c.y * 100}%`
+  box.style.width = `${c.w * 100}%`
+  box.style.height = `${c.h * 100}%`
+}
+
+const sizeText = (c) => {
+  const pw = Math.round(c.w * vw)
+  const ph = Math.round(c.h * vh)
+  return `${pw}×${ph} (${(pw / ph).toFixed(2)}:1)`
+}
 
 function syncCrop() {
-  const on = cropMode !== 'full'
-  el.cropBox.classList.toggle('on', on)
-  el.cropBox.style.left = `${crop.x * 100}%`
-  el.cropBox.style.top = `${crop.y * 100}%`
-  el.cropBox.style.width = `${crop.w * 100}%`
-  el.cropBox.style.height = `${crop.h * 100}%`
+  place(el.cropBox, activeCrop())
+  el.cropBox.classList.toggle('on', editable(activeMode()))
+
+  // 편집 중이 아닌 쪽을 점선으로 겹쳐 보여줍니다
+  const other = cropTarget === 'video' ? 'poster' : 'video'
+  const otherEditable = editable(cropModes[other])
+  place(el.cropGhost, other === 'poster' ? posterRect() : crops.video)
+  el.cropGhost.classList.toggle('on', otherEditable)
+
   if (!vw) {
     el.cropInfo.textContent = ''
-  } else if (on) {
-    const pw = Math.round(crop.w * vw)
-    const ph = Math.round(crop.h * vh)
-    el.cropInfo.textContent = `자른 크기 ${pw}×${ph}px · 비율 ${(pw / ph).toFixed(2)} : 1`
   } else {
-    el.cropInfo.textContent = `원본 ${vw}×${vh}px 그대로`
+    const v = cropModes.video === 'full' ? `원본 ${vw}×${vh}` : sizeText(crops.video)
+    const p =
+      cropModes.poster === 'follow'
+        ? '영상과 같게'
+        : cropModes.poster === 'full'
+          ? `원본 ${vw}×${vh}`
+          : sizeText(crops.poster)
+    el.cropInfo.textContent = `영상 ${v}   ·   짤 ${p}`
   }
   capturePoster()
 }
 
-/** 지정한 가로세로비에 맞춰 지금 중심을 유지한 채 크롭 상자를 다시 잡습니다 */
-function fitRatio(R) {
+/** 지정한 가로세로비에 맞춰 지금 중심을 유지한 채 상자를 다시 잡습니다 */
+function fitRatio(c, R) {
   if (!vw) return
-  const cx = crop.x + crop.w / 2
-  const cy = crop.y + crop.h / 2
-  let w = crop.w
+  const cx = c.x + c.w / 2
+  const cy = c.y + c.h / 2
+  let w = c.w
   let h = (w * vw) / (R * vh)
   if (h > 1) {
     h = 1
@@ -502,48 +539,76 @@ function fitRatio(R) {
     w = 1
     h = (w * vw) / (R * vh)
   }
-  crop.w = w
-  crop.h = h
-  crop.x = clamp01(cx - w / 2, 1 - w)
-  crop.y = clamp01(cy - h / 2, 1 - h)
+  c.w = w
+  c.h = h
+  c.x = clamp01(cx - w / 2, 1 - w)
+  c.y = clamp01(cy - h / 2, 1 - h)
 }
 
 function markRatioButtons() {
+  const mode = activeMode()
   for (const b of document.querySelectorAll('.btn.ratio')) {
-    b.classList.toggle('active', b.dataset.ratio === cropMode)
+    b.classList.toggle('active', b.dataset.ratio === mode)
   }
+  // '영상과 같게'는 짤에만 있는 선택지입니다
+  el.ratioFollow.hidden = cropTarget !== 'poster'
+}
+
+function setCropTarget(target) {
+  cropTarget = target
+  for (const t of document.querySelectorAll('.crop-tab')) {
+    t.classList.toggle('active', t.dataset.target === target)
+  }
+  el.stage.classList.toggle('target-poster', target === 'poster')
+  document.querySelector('.crop-row').classList.toggle('target-poster', target === 'poster')
+  markRatioButtons()
+  syncCrop()
 }
 
 function setCropMode(mode) {
-  cropMode = mode
-  markRatioButtons()
-  if (mode === 'full') {
-    crop = { x: 0, y: 0, w: 1, h: 1 }
-  } else {
-    if (crop.w > 0.999 && crop.h > 0.999) crop = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }
-    const R = ratioNum()
-    if (R) fitRatio(R)
+  cropModes[cropTarget] = mode
+  const c = crops[cropTarget]
+  if (!editable(mode)) {
+    crops[cropTarget] = { ...CROP_FULL }
+  } else if (c.w > 0.999 && c.h > 0.999) {
+    // 처음 자를 땐 영상 크롭에서 출발하면 손이 덜 갑니다
+    const base =
+      cropTarget === 'poster' && editable(cropModes.video)
+        ? crops.video
+        : { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }
+    crops[cropTarget] = { ...base }
   }
+  const R = ratioNum(mode)
+  if (R) fitRatio(crops[cropTarget], R)
+  markRatioButtons()
   syncCrop()
 }
 
 function restoreCrop(edit) {
-  crop = edit?.crop ? { ...edit.crop } : { x: 0, y: 0, w: 1, h: 1 }
-  cropMode = edit?.cropMode ?? 'full'
-  markRatioButtons()
-  syncCrop()
+  crops = {
+    video: edit?.crop ? { ...edit.crop } : { ...CROP_FULL },
+    poster: edit?.posterCrop ? { ...edit.posterCrop } : { ...CROP_FULL },
+  }
+  cropModes = {
+    video: edit?.cropMode ?? 'full',
+    poster: edit?.posterCropMode ?? 'follow',
+  }
+  setCropTarget('video')
 }
 
 for (const b of document.querySelectorAll('.btn.ratio')) {
   b.addEventListener('click', () => setCropMode(b.dataset.ratio))
 }
+for (const t of document.querySelectorAll('.crop-tab')) {
+  t.addEventListener('click', () => setCropTarget(t.dataset.target))
+}
 
 let cropDrag = null
 el.stage.addEventListener('pointerdown', (e) => {
-  if (cropMode === 'full' || !vw) return
+  if (!editable(activeMode()) || !vw) return
   const corner = e.target.dataset?.corner
   if (!corner && e.target !== el.cropBox) return
-  cropDrag = { mode: corner ?? 'move', x: e.clientX, y: e.clientY, orig: { ...crop } }
+  cropDrag = { mode: corner ?? 'move', x: e.clientX, y: e.clientY, orig: { ...activeCrop() } }
   try {
     el.stage.setPointerCapture(e.pointerId)
   } catch {
@@ -559,7 +624,7 @@ el.stage.addEventListener('pointermove', (e) => {
   const dy = (e.clientY - cropDrag.y) / r.height
   const o = cropDrag.orig
   if (cropDrag.mode === 'move') {
-    crop = { w: o.w, h: o.h, x: clamp01(o.x + dx, 1 - o.w), y: clamp01(o.y + dy, 1 - o.h) }
+    crops[cropTarget] = { w: o.w, h: o.h, x: clamp01(o.x + dx, 1 - o.w), y: clamp01(o.y + dy, 1 - o.h) }
   } else {
     resizeCrop(cropDrag.mode, o, dx, dy)
   }
@@ -586,7 +651,7 @@ function resizeCrop(corner, o, dx, dy) {
 
   let w = Math.abs(px - ax)
   let h = Math.abs(py - ay)
-  const R = ratioNum()
+  const R = ratioNum(activeMode())
   if (R) {
     h = (w * vw) / (R * vh)
     if (h > maxH) {
@@ -604,18 +669,19 @@ function resizeCrop(corner, o, dx, dy) {
   }
   w = Math.max(MIN, Math.min(w, maxW))
   h = Math.max(MIN, Math.min(h, maxH))
-  crop = { w, h, x: east ? ax : ax - w, y: south ? ay : ay - h }
+  crops[cropTarget] = { w, h, x: east ? ax : ax - w, y: south ? ay : ay - h }
 }
 
 // ── 짤 ────────────────────────────────────────────────
 function capturePoster() {
   const v = el.video
   if (!v.videoWidth) return
-  // 자른 영역만 잘라 담습니다 (카드 짤과 연출 영상의 화면이 어긋나지 않게)
-  const sx = crop.x * v.videoWidth
-  const sy = crop.y * v.videoHeight
-  const sw = Math.max(1, crop.w * v.videoWidth)
-  const sh = Math.max(1, crop.h * v.videoHeight)
+  // 짤 크롭 영역만 잘라 담습니다 (영상과 다르게 잡을 수 있습니다)
+  const c = posterRect()
+  const sx = c.x * v.videoWidth
+  const sy = c.y * v.videoHeight
+  const sw = Math.max(1, c.w * v.videoWidth)
+  const sh = Math.max(1, c.h * v.videoHeight)
   const w = Math.round(Math.min(720, sw))
   const h = Math.max(1, Math.round((w / sw) * sh))
   el.poster.width = w
@@ -756,7 +822,7 @@ $('#btn-new').addEventListener('click', () => {
 })
 
 // ── 저장 ──────────────────────────────────────────────
-el.save.addEventListener('click', async () => {
+async function save({ onlyPoster }) {
   const id = el.id.value.trim()
   if (!/^[a-z0-9][a-z0-9_-]{0,31}$/i.test(id)) {
     el.status.textContent = 'id는 영문/숫자/-/_ 만 쓸 수 있습니다'
@@ -764,8 +830,11 @@ el.save.addEventListener('click', async () => {
     return
   }
   stopAll()
+  const btn = onlyPoster ? el.savePoster : el.save
+  const label = btn.textContent
   el.save.disabled = true
-  el.save.textContent = '자르는 중…'
+  el.savePoster.disabled = true
+  btn.textContent = onlyPoster ? '짤 만드는 중…' : '자르는 중…'
   el.status.textContent = ''
   el.status.className = 'status'
   try {
@@ -774,14 +843,17 @@ el.save.addEventListener('click', async () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         id,
+        onlyPoster,
         name: el.name.value.trim(),
         caption: el.caption.value.trim(),
         useVideo: el.useVideo.checked,
         main: seg.main,
         preview: seg.preview,
         posterTime,
-        crop: cropMode === 'full' ? null : crop,
-        cropMode,
+        crop: cropModes.video === 'full' ? null : crops.video,
+        cropMode: cropModes.video,
+        posterCrop: posterIsFull() ? null : { ...posterRect() },
+        posterCropMode: cropModes.poster,
         poster: el.poster.width ? el.poster.toDataURL('image/jpeg', 0.9) : null,
       }),
     })
@@ -789,16 +861,22 @@ el.save.addEventListener('click', async () => {
     if (!res.ok) throw new Error(body.error ?? '저장 실패')
     currentId = id
     await loadState()
-    el.status.textContent = `저장했습니다 — 본편 ${(seg.main.end - seg.main.start).toFixed(2)}초, 미리듣기 ${(seg.preview.end - seg.preview.start).toFixed(2)}초`
+    el.status.textContent = onlyPoster
+      ? `짤만 다시 저장했습니다 — ${el.poster.width}×${el.poster.height}px`
+      : `저장했습니다 — 본편 ${(seg.main.end - seg.main.start).toFixed(2)}초, 미리듣기 ${(seg.preview.end - seg.preview.start).toFixed(2)}초`
     el.status.className = 'status ok'
   } catch (e) {
     el.status.textContent = e.message
     el.status.className = 'status err'
   } finally {
     el.save.disabled = false
-    el.save.textContent = '잘라서 저장'
+    el.savePoster.disabled = false
+    btn.textContent = label
   }
-})
+}
+
+el.save.addEventListener('click', () => save({ onlyPoster: false }))
+el.savePoster.addEventListener('click', () => save({ onlyPoster: true }))
 
 window.addEventListener('resize', () => {
   drawWave()

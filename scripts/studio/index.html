@@ -59,6 +59,7 @@
         <div class="video-box">
           <div class="video-stage" id="video-stage">
             <video id="video" playsinline muted></video>
+            <div class="crop-box ghost" id="crop-ghost"></div>
             <div class="crop-box" id="crop-box">
               <i class="ch nw" data-corner="nw"></i>
               <i class="ch ne" data-corner="ne"></i>
@@ -67,9 +68,17 @@
             </div>
           </div>
 
+          <div class="crop-tabs">
+            <button class="crop-tab active" data-target="video">
+              영상 <em>매칭 후 연출</em>
+            </button>
+            <button class="crop-tab" data-target="poster">
+              짤 <em>카드에 보이는 사진</em>
+            </button>
+          </div>
           <div class="crop-row">
-            <span class="crop-label">영상 자르기</span>
-            <button class="btn tiny ratio active" data-ratio="full">전체</button>
+            <button class="btn tiny ratio" data-ratio="follow" id="ratio-follow">영상과 같게</button>
+            <button class="btn tiny ratio" data-ratio="full">전체</button>
             <button class="btn tiny ratio" data-ratio="free">자유</button>
             <button class="btn tiny ratio" data-ratio="1">1:1</button>
             <button class="btn tiny ratio" data-ratio="0.75">3:4</button>
@@ -151,6 +160,7 @@
           <input type="text" id="in-caption" placeholder="무야호~!" />
         </label>
         <label class="chk"><input type="checkbox" id="chk-video" checked /> 매칭 연출에 영상 사용</label>
+        <button class="btn" id="btn-save-poster" title="영상·소리는 그대로 두고 짤만 다시 만듭니다">짤만 저장</button>
         <button class="btn primary" id="btn-save">잘라서 저장</button>
       </div>
       <p class="status" id="status"></p>

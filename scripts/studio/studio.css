@@ -209,9 +209,36 @@ video { width: 100%; height: 100%; display: block; object-fit: fill; }
 .crop-box .ch.sw { left: -8px; bottom: -8px; cursor: nesw-resize; }
 .crop-box .ch.se { right: -8px; bottom: -8px; cursor: nwse-resize; }
 
+/* 지금 편집하지 않는 쪽(영상↔짤)을 옅게 겹쳐 보여줍니다 */
+.crop-box.ghost {
+  outline: none;
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.45);
+  cursor: default;
+  z-index: 1;
+}
+.crop-box.ghost::before { content: none; }
+
+/* 짤을 편집할 땐 파란 손잡이 */
+.video-stage.target-poster .crop-box:not(.ghost) .ch { background: var(--blue); }
+.video-stage.target-poster .crop-box:not(.ghost) { border-color: rgba(120, 200, 255, 0.95); }
+
+.crop-tabs { display: flex; gap: 6px; }
+.crop-tab {
+  flex: 1; text-align: left; background: var(--panel-2);
+  border: 1px solid var(--line); border-radius: 7px;
+  color: var(--dim); padding: 6px 10px; cursor: pointer;
+  font-family: var(--font); font-size: 12.5px; font-weight: 600;
+}
+.crop-tab em { display: block; font-style: normal; font-size: 10.5px; font-weight: 400; }
+.crop-tab.active { color: var(--text); }
+.crop-tab[data-target='video'].active { border-color: var(--yellow); box-shadow: inset 3px 0 0 var(--yellow); }
+.crop-tab[data-target='poster'].active { border-color: var(--blue); box-shadow: inset 3px 0 0 var(--blue); }
+
 .crop-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-.crop-label { font-size: 11.5px; color: var(--dim); margin-right: 3px; }
 .btn.ratio.active { background: var(--yellow); color: #111; border-color: var(--yellow); font-weight: 600; }
+.video-stage.target-poster ~ .crop-row .btn.ratio.active,
+.crop-row.target-poster .btn.ratio.active { background: var(--blue); border-color: var(--blue); color: #06202f; }
 .crop-info { margin: 0; font-family: var(--mono); font-size: 11.5px; color: var(--dim); min-height: 18px; }
 .video-tools { display: flex; align-items: center; gap: 8px; }
 .poster-time { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }

@@ -361,36 +361,51 @@ const server = createServer(async (req, res) => {
     // 구간 확정 → 잘라서 저장 + memes.json 등록
     if (path === '/api/render' && req.method === 'POST') {
       const b = await readBody(req)
-      const { id, name, caption, useVideo, main, preview, poster, posterTime, crop, cropMode } = b
+      const {
+        id, name, caption, useVideo, main, preview, poster, posterTime,
+        crop, cropMode, posterCrop, posterCropMode, onlyPoster,
+      } = b
       if (!ID_RE.test(id ?? '')) return json(res, 400, { error: 'id는 영문/숫자/-/_ 만 가능합니다' })
       const src = join(WORK, `${id}.mp4`)
       if (!(await exists(src))) return json(res, 400, { error: '작업본이 없습니다. 먼저 영상을 받아주세요' })
 
+      const list = await readMemes()
+      const i = list.findIndex((m) => m.id === id)
+      if (onlyPoster && i < 0) {
+        return json(res, 400, { error: '아직 등록되지 않은 밈입니다. 먼저 "잘라서 저장"을 해주세요' })
+      }
+
       const mainDur = Math.max(0.1, main.end - main.start)
       const prevDur = Math.max(0.1, preview.end - preview.start)
-      const vf = videoFilter(crop, await ffprobeSize(src))
+      const size = await ffprobeSize(src)
+      const vf = videoFilter(crop, size)
+      // 짤은 영상과 다른 영역으로 자를 수 있습니다 (posterCrop 이 없으면 영상 크롭을 따릅니다)
+      const posterVf = videoFilter(posterCrop ?? crop, size)
       await mkdir(ASSETS, { recursive: true })
 
-      // 전체 오디오 (매칭 후)
-      await run('ffmpeg', [
-        '-y', '-i', src, '-ss', String(main.start), '-t', String(mainDur),
-        '-vn', '-c:a', 'libmp3lame', '-q:a', '4', join(ASSETS, `${id}.full.mp3`),
-      ])
-      // 짧은 오디오 (매칭 전)
-      await run('ffmpeg', [
-        '-y', '-i', src, '-ss', String(preview.start), '-t', String(prevDur),
-        '-vn', '-c:a', 'libmp3lame', '-q:a', '4', join(ASSETS, `${id}.short.mp3`),
-      ])
-      // 영상 (매칭 연출) — 웹 재생용으로 720p h264 + faststart
-      if (useVideo) {
+      if (!onlyPoster) {
+        // 전체 오디오 (매칭 후)
         await run('ffmpeg', [
           '-y', '-i', src, '-ss', String(main.start), '-t', String(mainDur),
-          '-vf', vf,
-          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26',
-          '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
-          join(ASSETS, `${id}.mp4`),
+          '-vn', '-c:a', 'libmp3lame', '-q:a', '4', join(ASSETS, `${id}.full.mp3`),
         ])
+        // 짧은 오디오 (매칭 전)
+        await run('ffmpeg', [
+          '-y', '-i', src, '-ss', String(preview.start), '-t', String(prevDur),
+          '-vn', '-c:a', 'libmp3lame', '-q:a', '4', join(ASSETS, `${id}.short.mp3`),
+        ])
+        // 영상 (매칭 연출) — 웹 재생용으로 720p h264 + faststart
+        if (useVideo) {
+          await run('ffmpeg', [
+            '-y', '-i', src, '-ss', String(main.start), '-t', String(mainDur),
+            '-vf', vf,
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26',
+            '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
+            join(ASSETS, `${id}.mp4`),
+          ])
+        }
       }
+
       // 짤 — 브라우저에서 고른 프레임, 없으면 ffmpeg로 뽑기
       const jpg = join(ASSETS, `${id}.jpg`)
       if (typeof poster === 'string' && poster.startsWith('data:image/')) {
@@ -398,22 +413,22 @@ const server = createServer(async (req, res) => {
       } else {
         await run('ffmpeg', [
           '-y', '-i', src, '-ss', String(posterTime ?? main.start + 0.3),
-          '-frames:v', '1', '-vf', vf, jpg,
+          '-frames:v', '1', '-vf', posterVf, jpg,
         ])
       }
 
-      // memes.json 갱신
-      const list = await readMemes()
-      const entry = {
-        id,
-        name: name || id,
-        caption: caption ?? '',
-        image: `assets/memes/${id}.jpg`,
-        audioShort: `assets/memes/${id}.short.mp3`,
-        audioFull: `assets/memes/${id}.full.mp3`,
-      }
-      if (useVideo) entry.video = `assets/memes/${id}.mp4`
-      const i = list.findIndex((m) => m.id === id)
+      // memes.json 갱신 (짤만 저장할 땐 기존 항목의 소리·영상 경로를 그대로 둡니다)
+      const entry = onlyPoster
+        ? { ...list[i], name: name || id, caption: caption ?? '' }
+        : {
+            id,
+            name: name || id,
+            caption: caption ?? '',
+            image: `assets/memes/${id}.jpg`,
+            audioShort: `assets/memes/${id}.short.mp3`,
+            audioFull: `assets/memes/${id}.full.mp3`,
+            ...(useVideo ? { video: `assets/memes/${id}.mp4` } : {}),
+          }
       if (i >= 0) list[i] = entry
       else list.push(entry)
       await writeMemes(list)
@@ -422,7 +437,11 @@ const server = createServer(async (req, res) => {
       const side = (await readSidecar(id)) ?? {}
       await writeFile(
         sidecarPath(id),
-        `${JSON.stringify({ ...side, main, preview, posterTime, crop, cropMode, name, caption, useVideo }, null, 2)}\n`,
+        `${JSON.stringify(
+          { ...side, main, preview, posterTime, crop, cropMode, posterCrop, posterCropMode, name, caption, useVideo },
+          null,
+          2,
+        )}\n`,
       )
       return json(res, 200, { ok: true, entry })
     }
