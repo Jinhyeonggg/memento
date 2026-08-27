@@ -32,6 +32,11 @@ export class AudioEngine {
     return this.buffers.has(key)
   }
 
+  /** 지금 밈 클립이 재생 중인지 */
+  get playing(): boolean {
+    return this.current !== null
+  }
+
   /** iOS/안드로이드 자동재생 제한 해제 — 반드시 사용자 탭 안에서 호출 */
   unlock(): void {
     void this.ctx.resume()

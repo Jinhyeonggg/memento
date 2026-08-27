@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@600&display=swap" />
+<style>
+  :root {
+    --ink: #1b3d63;
+    --yellow: #ffd23e;
+    --red: #ff4d2e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1200px; height: 630px; overflow: hidden;
+    background: linear-gradient(180deg, #7ec9f2 0%, #dcf2fe 62%, #eaf7ff 100%);
+    font-family: 'IBM Plex Sans KR', sans-serif;
+    color: var(--ink);
+    display: flex; align-items: center;
+    position: relative;
+  }
+
+  /* 구름 */
+  .cloud { position: absolute; background: #fff; border: 4px solid var(--ink); border-radius: 999px; }
+  .cloud::before, .cloud::after { content: ''; position: absolute; background: #fff; border: 4px solid var(--ink); border-radius: 50%; border-bottom: none; }
+  .c1 { width: 150px; height: 48px; left: 58px; top: 62px; }
+  .c1::before { width: 62px; height: 44px; top: -26px; left: 22px; }
+  .c1::after { width: 44px; height: 32px; top: -18px; left: 84px; }
+  .c2 { width: 104px; height: 34px; right: 460px; top: 44px; }
+  .c2::before { width: 44px; height: 32px; top: -20px; left: 18px; }
+  .c2::after { width: 30px; height: 22px; top: -12px; left: 60px; }
+
+  /* 왼쪽: 타이틀 */
+  .left { width: 615px; padding-left: 74px; position: relative; z-index: 2; }
+  .ribbon {
+    display: inline-block; font-family: 'Galmuri11', sans-serif; font-size: 26px;
+    background: var(--red); color: #fff; padding: 10px 26px 8px;
+    border: 5px solid var(--ink); border-radius: 999px;
+    box-shadow: 0 6px 0 var(--ink); letter-spacing: 0.5px;
+  }
+  .logo {
+    font-family: 'Galmuri14', sans-serif; font-size: 168px; line-height: 1; margin-top: 26px;
+    color: var(--yellow); letter-spacing: 6px;
+    text-shadow:
+      -6px -6px 0 var(--ink), 6px -6px 0 var(--ink),
+      -6px  6px 0 var(--ink), 6px  6px 0 var(--ink),
+      0 15px 0 var(--ink);
+  }
+  .tagline { font-family: 'Galmuri11', sans-serif; font-size: 34px; margin-top: 32px; }
+  .sub {
+    margin-top: 18px; font-size: 21px; font-weight: 600; color: #33587d;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .sub b { background: rgba(255,255,255,.75); border: 3px solid var(--ink); border-radius: 999px; padding: 4px 16px; font-weight: 600; }
+
+  /* 오른쪽: 카드 */
+  .right { flex: 1; position: relative; height: 100%; }
+  .card {
+    position: absolute; width: 224px; height: 300px;
+    border: 6px solid var(--ink); border-radius: 20px;
+    box-shadow: 0 10px 0 var(--ink);
+    overflow: hidden; background: #fffdf2;
+  }
+  .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card.a { left: -22px; top: 170px; transform: rotate(-9deg); }
+  .card.b { left: 156px; top: 132px; transform: rotate(3deg); z-index: 3; }
+  .card.c { left: 330px; top: 190px; transform: rotate(9deg); }
+
+  /* 소리 카드 */
+  .card.snd {
+    background: linear-gradient(180deg, #ffe27a, #f8b90f);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  }
+  .snd-icon { font-size: 84px; line-height: 1; }
+  .bars { display: flex; gap: 7px; align-items: flex-end; height: 44px; }
+  .bars b { width: 9px; background: var(--ink); border-radius: 4px; }
+  .bars b:nth-child(1) { height: 18px } .bars b:nth-child(2) { height: 40px }
+  .bars b:nth-child(3) { height: 26px } .bars b:nth-child(4) { height: 44px }
+  .bars b:nth-child(5) { height: 15px }
+
+  /* 짝 표시 */
+  .link {
+    position: absolute; left: 112px; top: 432px; z-index: 4;
+    font-family: 'Galmuri11', sans-serif; font-size: 30px; color: #fff;
+    background: var(--red); border: 5px solid var(--ink); border-radius: 999px;
+    padding: 7px 20px 5px; box-shadow: 0 5px 0 var(--ink); transform: rotate(-4deg);
+  }
+</style>
+</head>
+<body>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+
+  <div class="left">
+    <span class="ribbon">한국인만 풀 수 있는</span>
+    <div class="logo">짤랑</div>
+    <div class="tagline">짤과 소리의 짝을 찾아라!</div>
+    <div class="sub"><b>16장</b> <span>넌 몇 초 컷?</span></div>
+  </div>
+
+  <div class="right">
+    <div class="card a"><img src="../public/assets/memes/meme05.jpg" alt=""></div>
+    <div class="card b snd">
+      <span class="snd-icon">🔊</span>
+      <span class="bars"><b></b><b></b><b></b><b></b><b></b></span>
+    </div>
+    <div class="card c"><img src="../public/assets/memes/meme01.jpg" alt=""></div>
+    <div class="link">짝!</div>
+  </div>
+</body>
+</html>

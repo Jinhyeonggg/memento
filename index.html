@@ -6,8 +6,23 @@
   <!-- 게임 제목/문구는 public/content/strings.json 에서 수정하세요.
        아래 <title>과 og 태그는 공유 미리보기용이라 strings.json과 함께 직접 수정해야 합니다. -->
   <title>짤랑 — 한국인만 풀 수 있는 카드찾기</title>
+  <meta name="description" content="짤과 소리의 짝을 찾아라! 넌 몇 초 컷?" />
+
+  <!-- 카톡·인스타 등에 링크를 보낼 때 뜨는 미리보기.
+       %SITE_URL% 은 빌드할 때 실제 주소로 바뀝니다 (vite.config.ts 참고). -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="짤랑" />
   <meta property="og:title" content="짤랑 — 한국인만 풀 수 있는 카드찾기" />
   <meta property="og:description" content="짤과 소리의 짝을 찾아라! 넌 몇 초 컷?" />
+  <meta property="og:url" content="%SITE_URL%/" />
+  <meta property="og:image" content="%SITE_URL%/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="짤랑 — 짤 카드와 소리 카드" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="짤랑 — 한국인만 풀 수 있는 카드찾기" />
+  <meta name="twitter:description" content="짤과 소리의 짝을 찾아라! 넌 몇 초 컷?" />
+  <meta name="twitter:image" content="%SITE_URL%/og.jpg" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🃏</text></svg>" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css" />

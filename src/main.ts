@@ -54,6 +54,7 @@ async function boot(): Promise<void> {
   const aspect = new Map<string, number>()
   const audio = new AudioEngine()
   const watch = new Stopwatch()
+  if (DEBUG) Object.assign(window, { __audio: audio })
 
   // 매칭 연출용 영상은 이번 판에 나오는 밈 것만 미리 버퍼링한다 (풀이 커도 로딩이 늘지 않게)
   const videoCache = new Map<string, HTMLVideoElement>()
@@ -125,6 +126,7 @@ async function boot(): Promise<void> {
   let finalTime = 0
 
   function newGame(): void {
+    audio.stop()
     deck = buildDeck(memes, config.pairs)
     preloadVideos(deck)
     firstPick = -1
@@ -168,6 +170,9 @@ async function boot(): Promise<void> {
     const el = cardEls[idx]
     if (locked || el.classList.contains('open') || el.classList.contains('matched')) return
     if (!watch.started) watch.start()
+
+    // 틀려도 소리는 끝까지 들려주고, 다음 쌍을 시도할 때 끊습니다
+    if (firstPick < 0) audio.stop()
 
     el.classList.add('open')
     audio.sfx('flip')

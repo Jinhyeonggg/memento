@@ -96,8 +96,25 @@ function rankingApi(): Plugin {
   }
 }
 
+/** index.html 의 %SITE_URL% 을 실제 주소로 바꿉니다.
+ *  카톡·인스타 미리보기(og:image)는 상대 경로를 못 읽어서 절대 주소가 꼭 필요합니다.
+ *  우선순위: SITE_URL 환경변수 → Vercel 운영 도메인 → 로컬 주소 */
+function siteUrl(): Plugin {
+  const url = (
+    process.env.SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : '') ||
+    'http://localhost:5173'
+  ).replace(/\/+$/, '')
+  return {
+    name: 'site-url',
+    transformIndexHtml: (html) => html.replaceAll('%SITE_URL%', url),
+  }
+}
+
 export default defineConfig({
   base: './',
-  plugins: [rankingApi()],
+  plugins: [rankingApi(), siteUrl()],
   server: { port: 5173 },
 })
