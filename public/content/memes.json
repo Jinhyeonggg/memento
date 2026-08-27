@@ -178,5 +178,14 @@
     "audioShort": "assets/memes/meme20.short.mp3",
     "audioFull": "assets/memes/meme20.full.mp3",
     "video": "assets/memes/meme20.mp4"
+  },
+  {
+    "id": "meme21",
+    "name": "췍",
+    "caption": "췍",
+    "image": "assets/memes/meme21.jpg",
+    "audioShort": "assets/memes/meme21.short.mp3",
+    "audioFull": "assets/memes/meme21.full.mp3",
+    "video": "assets/memes/meme21.mp4"
   }
 ]
