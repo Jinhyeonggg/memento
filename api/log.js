@@ -100,7 +100,7 @@ export default async function handler(req, res) {
       viewport: clip(b.viewport, 20),
     }
 
-    await fetch(`${url.replace(/\/+$/, '')}/rest/v1/${TABLE}`, {
+    const saved = await fetch(`${url.replace(/\/+$/, '')}/rest/v1/${TABLE}`, {
       method: 'POST',
       headers: {
         apikey: key,
@@ -110,6 +110,12 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify(row),
     })
+    // fetch 는 404·400 에도 예외를 던지지 않습니다. 확인하지 않으면
+    // 테이블이 없거나 컬럼이 어긋나도 기록이 조용히 사라집니다.
+    if (!saved.ok) {
+      const why = await saved.text().catch(() => '')
+      console.error('log: supabase 저장 실패', saved.status, why.slice(0, 300))
+    }
     return res.status(204).end()
   } catch (e) {
     console.error('log', e)
