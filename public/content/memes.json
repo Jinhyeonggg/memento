@@ -187,5 +187,14 @@
     "audioShort": "assets/memes/meme21.short.mp3",
     "audioFull": "assets/memes/meme21.full.mp3",
     "video": "assets/memes/meme21.mp4"
+  },
+  {
+    "id": "meme23",
+    "name": "55도발",
+    "caption": "55도발",
+    "image": "assets/memes/meme23.jpg",
+    "audioShort": "assets/memes/meme23.short.mp3",
+    "audioFull": "assets/memes/meme23.full.mp3",
+    "video": "assets/memes/meme23.mp4"
   }
 ]
